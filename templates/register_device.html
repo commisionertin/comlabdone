@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Register Device</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+
+<style>
+    :root {
+    --primary: #007bff;
+}
+    body {
+        font-family: 'Roboto', sans-serif;
+        background-color: #f0f2f5;
+        color: #343a40;
+    }
+
+    /* Legacy top-bar styles removed - using topbar component */
+
+
+
+    /* CENTER CONTAINER */
+    .container {
+        display: flex;
+        justify-content: center;
+        margin: 20px auto;
+        padding: 0 20px;
+    }
+
+    form {
+        background: white;
+        width: 100%;
+        max-width: 420px;
+        padding: 35px;
+        border-radius: 15px;
+        text-align: center;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        animation: fadeIn 0.4s ease;
+    }
+
+    h2 {
+        margin-top: 0;
+        margin-bottom: 20px;
+        color: #007bff;
+        font-size: 24px;
+        font-weight: bold;
+    }
+
+    input, select {
+        padding: 12px;
+        width: 100%;
+        margin: 10px 0;
+        border: 1px solid #007bff;
+        border-radius: 6px;
+        font-size: 16px;
+        min-height: 44px;
+        box-sizing: border-box;
+    }
+
+    button {
+        background: #007bff;
+        color: white;
+        font-size: 16px;
+        padding: 12px 20px;
+        border: none;
+        width: 100%;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: 0.3s;
+        margin-top: 10px;
+        min-height: 44px;
+    }
+    button:hover {
+        background: #0056b3;
+    }
+
+    .detect-btn {
+        background: #28a745;
+        margin-bottom: 15px;
+    }
+    .detect-btn:hover {
+        background: #218838;
+    }
+    .detect-btn.detecting {
+        background: #ffc107;
+        color: #000;
+    }
+    .detect-btn.detecting:hover {
+        background: #e0a800;
+    }
+
+    .device-info {
+        background: #f8f9fa;
+        border: 2px solid #007bff;
+        border-radius: 8px;
+        padding: 15px;
+        margin: 15px 0;
+        text-align: left;
+        display: none;
+    }
+    .device-info.active {
+        display: block;
+        animation: slideDown 0.3s ease;
+    }
+
+    @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .device-info label {
+        font-weight: bold;
+        color: #495057;
+        display: block;
+        margin-top: 8px;
+        margin-bottom: 4px;
+    }
+    .device-info .value {
+        color: #007bff;
+        font-size: 14px;
+        padding: 5px;
+        background: white;
+        border-radius: 4px;
+        margin-bottom: 10px;
+    }
+
+    .status-message {
+        padding: 10px;
+        margin: 10px 0;
+        border-radius: 6px;
+        font-size: 14px;
+        display: none;
+    }
+    .status-message.info {
+        background: #d1ecf1;
+        color: #0c5460;
+        border: 1px solid #bee5eb;
+    }
+    .status-message.success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+    .status-message.error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+    .status-message.warning {
+        background: #fff3cd;
+        color: #856404;
+        border: 1px solid #ffeeba;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(15px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Network Devices Modal */
+    .network-modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        overflow: auto;
+    }
+
+    .network-modal-content {
+        background: white;
+        margin: 5% auto;
+        padding: 30px;
+        border-radius: 15px;
+        width: 90%;
+        max-width: 800px;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        animation: fadeIn 0.3s ease;
+    }
+
+    .network-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #007bff;
+    }
+
+    .network-modal-header h3 {
+        margin: 0;
+        color: #007bff;
+        font-size: 24px;
+    }
+
+    .close-modal {
+        font-size: 28px;
+        font-weight: bold;
+        color: #aaa;
+        cursor: pointer;
+        transition: color 0.3s;
+    }
+
+    .close-modal:hover {
+        color: #000;
+    }
+
+    .devices-list {
+        max-height: 500px;
+        overflow-y: auto;
+        margin-top: 20px;
+    }
+
+    .device-item {
+        background: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 10px;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .device-item:hover {
+        background: #e7f1ff;
+        border-color: #007bff;
+        transform: translateX(5px);
+    }
+
+    .device-item.selected {
+        background: #d4edda;
+        border-color: #28a745;
+    }
+
+    .device-info-left {
+        flex: 1;
+    }
+
+    .device-info-right {
+        text-align: right;
+    }
+
+    .device-name {
+        font-weight: bold;
+        font-size: 16px;
+        color: #007bff;
+        margin-bottom: 5px;
+    }
+
+    .device-details {
+        font-size: 14px;
+        color: #6c757d;
+        margin: 3px 0;
+    }
+
+    .device-type-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+        margin-top: 5px;
+    }
+
+    .device-type-badge.laptop {
+        background: #fff3cd;
+        color: #856404;
+    }
+
+    .device-type-badge.desktop {
+        background: #d1ecf1;
+        color: #0c5460;
+    }
+
+    .device-type-badge.mobile {
+        background: #f8d7da;
+        color: #721c24;
+    }
+
+    /* Mobile Responsive */
+    @media (max-width: 768px) {
+        .container { padding: 0 15px; margin: 15px auto; }
+        form { padding: 25px 20px; max-width: 100%; }
+        h2 { font-size: 20px; }
+        input, select { font-size: 16px; padding: 12px; }
+        button { font-size: 15px; padding: 12px 18px; }
+        .device-info { padding: 12px; margin: 12px 0; }
+        .device-info .value { font-size: 13px; }
+    }
+
+    @media (max-width: 480px) {
+        form { padding: 20px 15px; }
+        h2 { font-size: 18px; }
+        input, select { font-size: 15px; padding: 10px; }
+        button { font-size: 14px; padding: 10px 16px; }
+    }
+
+    .device-type-badge.unknown {
+        background: #e2e3e5;
+        color: #383d41;
+    }
+
+    .scanning-overlay {
+        text-align: center;
+        padding: 40px;
+        color: #6c757d;
+    }
+
+    .scanning-overlay i {
+        font-size: 48px;
+        color: #007bff;
+        margin-bottom: 15px;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    .select-device-btn {
+        background: #28a745;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        margin-top: 20px;
+        width: 100%;
+        transition: background 0.3s;
+    }
+
+    .select-device-btn:hover {
+        background: #218838;
+    }
+
+    .select-device-btn:disabled {
+        background: #6c757d;
+        cursor: not-allowed;
+    }
+</style>
+</head>
+<body>
+    <!-- Sidebar -->
+    {% set current_page = 'register_device' %}
+    {% include 'includes/sidebar.html' %}
+
+    <!-- Main Content Wrapper -->
+    <div class="main-content-wrapper">
+        <!-- Top Bar -->
+        {% include 'includes/topbar.html' %}
+
+        <!-- Page Content -->
+        <div class="page-content">
+<!-- FORM -->
+<div class="container">
+    <form method="POST" id="registerForm">
+        <h2><i class="fa fa-laptop" aria-hidden="true"></i>
+ Register New Device</h2>
+
+        <button type="button" id="registerThisDeviceBtn" class="detect-btn" style="background: #28a745;">
+            <i class="fas fa-desktop"></i> Detect This Device
+        </button>
+        <p style="font-size: 12px; color: #6c757d; margin-top: 5px; margin-bottom: 15px;">
+            <i class="fas fa-info-circle"></i> Click to automatically detect your device's unique identity
+        </p>
+
+        <div class="status-message" id="statusMessage"></div>
+
+        <div class="device-info" id="deviceInfo" style="display: none;">
+            <h3 style="margin-top: 0; color: #007bff;">
+                <i class="fas fa-info-circle"></i> Device Information
+            </h3>
+            <label>Hostname:</label>
+            <div class="value" id="deviceHostname">-</div>
+
+            <label>IP Address:</label>
+            <div class="value" id="deviceIP">-</div>
+
+            <label>MAC Address:</label>
+            <div class="value" id="deviceMAC">-</div>
+
+            <label>Device Type:</label>
+            <div class="value" id="deviceType">-</div>
+
+            <label>Machine ID:</label>
+            <div class="value" id="deviceMachineId">-</div>
+
+            <label>Unique ID:</label>
+            <div class="value" id="deviceUniqueId">-</div>
+        </div>
+
+        <label>PC Tag:</label><br>
+        <input type="text" name="tag" id="pcTag" placeholder="Enter PC Tag" required><br>
+        <input type="hidden" name="selected_hostname" id="selectedHostname" value="">
+        <input type="hidden" name="device_unique_id" id="deviceUniqueIdInput" value="">
+        <input type="hidden" name="machine_id" id="machineIdInput" value="{{ machine_guid or '' }}">
+        <input type="hidden" name="device_mac_address" id="deviceMacAddressInput" value="">
+        <input type="hidden" name="full_device_info" id="fullDeviceInfoInput" value="">
+
+        <label>ComLab Location:</label><br>
+        <select name="location" id="locationSelect" required>
+            <option value="">-- Select ComLab --</option>
+            {% for lab in comlabs %}
+                <option value="{{ lab[0] }}" {% if prefill_comlab_id and lab[0] == prefill_comlab_id %}selected{% endif %}>{{ lab[1] }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Register Device</button>
+    </form>
+</div>
+
+<script src="/static/js/client_device_detection.js"></script>
+<script>
+// Check if client_device_detection.js loaded successfully
+if (typeof getClientDeviceInfo === 'undefined') {
+    console.error('client_device_detection.js failed to load. Device detection may not work properly.');
+    // Provide a fallback function
+    window.getClientDeviceInfo = async function() {
+        return {
+            success: false,
+            message: 'Device detection script failed to load. Please refresh the page and try again.'
+        };
+    };
+}
+
+// Register This Device functionality - NOW USES CLIENT-SIDE DETECTION
+document.getElementById('registerThisDeviceBtn').addEventListener('click', async function() {
+    try {
+        showStatus('info', 'Detecting your device information...');
+        
+        // Use client-side device detection instead of server-side API
+        const data = await getClientDeviceInfo();
+        
+        if (data.success) {
+            // Display device info
+            document.getElementById('deviceHostname').textContent = data.hostname || '-';
+            document.getElementById('deviceIP').textContent = data.ip_address || '-';
+            document.getElementById('deviceMAC').textContent = data.mac_address || '-';
+            document.getElementById('deviceType').textContent = data.device_type || '-';
+            document.getElementById('deviceMachineId').textContent = data.machine_id || data.unique_id || '-';
+            document.getElementById('deviceUniqueId').textContent = data.unique_id || '-';
+            
+            // Show device info section
+            document.getElementById('deviceInfo').style.display = 'block';
+            
+            // Fill in PC Tag with hostname or device type
+            const pcTagValue = data.hostname || `${data.device_type}-${data.unique_id.substring(0, 8)}`;
+            document.getElementById('pcTag').value = pcTagValue;
+            document.getElementById('selectedHostname').value = data.hostname || '';
+            document.getElementById('deviceUniqueIdInput').value = data.unique_id || '';
+            const machineInput = document.getElementById('machineIdInput');
+            if (machineInput && !machineInput.value.trim()) {
+                machineInput.value = data.machine_id || data.unique_id || '';
+            }
+            document.getElementById('deviceMacAddressInput').value = data.mac_address || '';
+            
+            // Store full device info in a hidden field for server processing
+            const fullDeviceInfoInput = document.getElementById('fullDeviceInfoInput');
+            if (fullDeviceInfoInput) {
+                fullDeviceInfoInput.value = JSON.stringify(data.full_device_info || {});
+            }
+
+            showStatus('info', 'Verifying device identity...');
+            const identityResult = await verifyDeviceIdentity({
+                unique_id: data.unique_id,
+                machine_id: data.machine_id,
+                mac_address: data.mac_address,
+                hostname: data.hostname
+            });
+
+            if (identityResult && identityResult.success === false) {
+                showStatus('error', identityResult.message || 'Could not verify device identity.');
+            } else if (identityResult && identityResult.registered) {
+                const labName = identityResult.device.lab_name || (`Lab ${identityResult.device.comlab_id || 'Unknown'}`);
+                const tagInfo = identityResult.device.tag || identityResult.device.hostname || 'Unknown device';
+                showStatus('warning', `This device is already registered as ${tagInfo} in ${labName}. You may still proceed if this is the correct device.`);
+            } else {
+                showStatus('success', 'Device information detected successfully! Your device has been identified.');
+            }
+        } else {
+            showStatus('error', data.message || 'Failed to detect device information.');
+        }
+    } catch (error) {
+        console.error('Error getting device info:', error);
+        showStatus('error', 'Error detecting device information. Please try again.');
+    }
+});
+
+function showStatus(type, message) {
+    const statusEl = document.getElementById('statusMessage');
+    statusEl.className = `status-message ${type}`;
+    statusEl.textContent = message;
+    statusEl.style.display = 'block';
+    
+    if (type === 'success') {
+        setTimeout(() => {
+            statusEl.style.display = 'none';
+        }, 5000);
+    }
+}
+
+async function verifyDeviceIdentity(identityData) {
+    const params = new URLSearchParams();
+    if (identityData.unique_id) params.append('unique_id', identityData.unique_id);
+    if (identityData.machine_id) params.append('machine_id', identityData.machine_id);
+    if (identityData.mac_address) params.append('mac_address', identityData.mac_address);
+    if (identityData.hostname) params.append('hostname', identityData.hostname);
+    if (!params.toString()) {
+        return null;
+    }
+
+    try {
+        const response = await fetch(`/api/check_device_identity?${params.toString()}`);
+        if (!response.ok) {
+            return { success: false, message: `Identity verification failed (${response.status}).` };
+        }
+        return await response.json();
+    } catch (error) {
+        console.error('Identity verification error:', error);
+        return { success: false, message: 'Could not verify device identity. Please try again.' };
+    }
+}
+
+// Network Device Scanning
+let detectedNetworkDevices = [];
+let selectedDeviceIndex = -1;
+
+</script>
+
+<script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+<script src="{{ url_for('static', filename='js/topbar-menu.js') }}"></script>
+{% if current_user and current_user.get('role') == 'admin' %}
+<script src="{{ url_for('static', filename='js/alerts.js') }}"></script>
+{% endif %}
+        </div>
+    </div>
+</body>
+</html>
